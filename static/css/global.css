@@ -1708,3 +1708,135 @@ footer.site-footer .site-footer-bottom {
         border-right: none;
     }
 }
+/* ==========================================================================
+   HEADER Y BARRA DE BÚSQUEDA RESPONSIVA (AJUSTADO A INDEX.HTML)
+   ========================================================================== */
+@media (max-width: 900px) {
+    .menuprincipal {
+        display: grid !important;
+        grid-template-columns: 1fr auto 1fr !important;
+        grid-template-rows: 52px auto !important;
+        align-items: center !important;
+        row-gap: 8px !important;
+        padding: 8px 14px 12px !important;
+        height: auto !important;
+        background: rgba(255, 255, 255, 0.97) !important;
+        border-bottom: 1px solid #eeeeee !important;
+    }
+
+    .nav-left {
+        grid-row: 1 !important;
+        grid-column: 1 !important;
+        justify-self: start !important;
+    }
+
+    .menuhamburguesa span {
+        background-color: #111111 !important;
+    }
+
+    .nav-center {
+        grid-row: 1 !important;
+        grid-column: 2 !important;
+        justify-self: center !important;
+    }
+
+    .nav-center .logo {
+        height: 44px !important;
+        max-width: 115px !important;
+        width: auto !important;
+    }
+
+    /* Repartir los hijos de .nav-right en el grid */
+    .nav-right {
+        display: contents !important;
+    }
+
+    /* Bolsa en Fila 1, Columna 3 (con margen derecho para dejar espacio al usuario) */
+    .icono-carrito-wrapper {
+        grid-row: 1 !important;
+        grid-column: 3 !important;
+        justify-self: end !important;
+        margin-right: 42px !important;
+        color: #111111 !important;
+    }
+
+    /* Usuario en Fila 1, Columna 3 pegado a la derecha */
+    .inicio_sesion {
+        grid-row: 1 !important;
+        grid-column: 3 !important;
+        justify-self: end !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        max-width: 38px !important;
+    }
+
+    .inicio_sesion p {
+        display: none !important; /* Oculta nombre largo para no empujar iconos en móvil */
+    }
+
+    /* Fila 2 completa: Barra de búsqueda al 100% de ancho */
+    .search-box-wrapper {
+        grid-row: 2 !important;
+        grid-column: 1 / -1 !important;
+        position: relative !important;
+        top: auto !important;
+        left: auto !important;
+        right: auto !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        height: 40px !important;
+        border-radius: 999px !important;
+        background: #f4f4f4 !important;
+        border: 1px solid #e0e0e0 !important;
+        padding: 0 14px !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        box-shadow: none !important;
+    }
+
+    .search-box-wrapper .btn-search-icon {
+        width: auto !important;
+        height: auto !important;
+        background: transparent !important;
+        border: none !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-shrink: 0 !important;
+    }
+
+    .search-box-wrapper input[type="text"] {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        height: 100% !important;
+        font-size: 14px !important;
+        background: transparent !important;
+        border: none !important;
+        outline: none !important;
+        color: #111111 !important;
+    }
+
+    /* Desplegable de sugerencias ajustado justo debajo de la barra */
+    .vertice-sugerencias-box,
+    .search-box-wrapper.search-open .vertice-sugerencias-box {
+        position: absolute !important;
+        top: calc(100% + 6px) !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        border-radius: 12px !important;
+        max-height: 60vh !important;
+        overflow-y: auto !important;
+    }
+
+    /* Compensar el nuevo alto del header fijo (~112px) en la portada */
+    .portada {
+        margin-top: 112px !important;
+        height: calc(100svh - 112px) !important;
+    }
+}
