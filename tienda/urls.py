@@ -48,4 +48,5 @@ urlpatterns = [
     path('api/recortar-prenda/<str:producto_id>/', views.recortar_prenda_ia_view, name='recortar_prenda_ia'),
     path('api/vton-generativo/<str:producto_id>/', views.probar_prenda_generativa_view, name='vton_generativo'),
     path('api/estilista-ia/', views.estilista_ia_chat_view, name='estilista_ia'),
+    path('api/buscar-sugerencias/', views.sugerencias_busqueda_json, name='sugerencias_busqueda_json'),
 ]

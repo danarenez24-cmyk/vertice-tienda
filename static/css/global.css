@@ -116,9 +116,6 @@ body {
     width: 100px;
     height: 90px;
     z-index: 1001;
-    /*-webkit-mask: url('/static/media/logo1.png') no-repeat center/contain;
-    mask: url('/static/media/logo1.png') no-repeat center/contain;
-    background-color: #ffffff;*/
 }
 
 /*login*/
@@ -184,7 +181,6 @@ body {
     background-color: #ffffff;
     color: #111111;
     padding: 75px 0 30px 0 !important;
-    /* Relleno superior únicamente */
     display: flex;
     flex-direction: column;
     z-index: 2000;
@@ -232,7 +228,6 @@ body {
     font-size: 14px !important;
     font-weight: 500 !important;
     text-decoration: none !important;
-    /* QUITA EL SUBRAYADO */
     border: none !important;
     border-bottom: none !important;
     background-color: transparent;
@@ -250,7 +245,7 @@ body {
     text-decoration: none !important;
 }
 
-/*fondo sombreado com el amzon*/
+/*fondo sombreado*/
 .menu a:hover,
 .menu a:focus,
 .menu li a:hover {
@@ -350,7 +345,7 @@ footer.site-footer {
 
 /* Efecto Zoom al pasar el cursor */
 .card-producto:hover .imagen-container img {
-    transform: scale(1.08); /* Agrandamiento del 8% */
+    transform: scale(1.08);
 }
 
 /* Animación sutil de elevación en la tarjeta entera */
@@ -502,12 +497,10 @@ footer.site-footer .site-footer-bottom {
 
 ::-webkit-scrollbar-track {
     background: #111111;
-    /* Fondo del carril */
 }
 
 ::-webkit-scrollbar-thumb {
     background: #333333;
-    /* Color de la barra */
     border-radius: 4px;
 }
 
@@ -525,30 +518,24 @@ footer.site-footer .site-footer-bottom {
 .fa-facebook:hover,
 .fa-facebook-f:hover {
     color: #1877F2;
-    /* Azul Facebook */
 }
 
 .fa-instagram:hover {
     color: #E4405F;
-    /* Rosa Instagram */
 }
 
 .fa-google:hover {
     color: #EA4335;
-    /* Rojo Google */
 }
 
 .fa-apple:hover {
     color: #000000;
-    /* Negro Apple */
 }
 
 .fa-qrcode:hover {
     color: #00B2A9;
-    /* Verde/Turquesa sugerido para QR */
 }
 
-/* Opcional: un ligero aumento de tamaño para reforzar la interacción */
 .btn-social:hover i,
 .footer-social-link:hover i {
     transform: scale(1.15);
@@ -572,39 +559,31 @@ footer.site-footer .site-footer-bottom {
     font-size: 22px;
 }
 
-/* Elevación al pasar el cursor */
 .footer-contacto-iconos a:hover {
     transform: translateY(-3px) !important;
 }
 
-/* Cambios de color de fondo según la red o acción */
 .footer-contacto-iconos a.facebook:hover {
     background-color: #ffffff !important;
-    /* Azul Facebook */
 }
 
 .footer-contacto-iconos a.instagram:hover {
     background-color: #ffffff !important;
-    /* Rosa Instagram */
 }
 
 .footer-contacto-iconos a.whatsapp:hover {
     background-color: #ffffff !important;
-    /* Verde WhatsApp */
 }
 
 .footer-contacto-iconos a.call:hover {
     background-color: #ffffff !important;
-    /* Azul Llamada */
 }
 
 .footer-contacto-iconos a.mail:hover {
     background-color: #ffffff !important;
-    /* Rojo Correo/Gmail */
 }
 
 @media (max-width: 768px) {
-    /* Reducir altura de la portada en celulares */
     .portada {
         height: 70vh !important;
         min-height: 480px;
@@ -615,19 +594,16 @@ footer.site-footer .site-footer-bottom {
         top: 0 !important;
     }
 
-    /* Ajustar dimensiones de la barra de navegación */
     .menuprincipal {
         height: 70px !important;
         padding: 0 15px !important;
     }
 
-    /* Reducir tamaño del logo */
     .logo {
         width: 75px !important;
         height: 65px !important;
     }
 
-    /* Reajustar el eslogan para que no tape la imagen */
     .lema {
         width: 90% !important;
         left: 5% !important;
@@ -952,7 +928,6 @@ footer.site-footer .site-footer-bottom {
    MEJORAS RESPONSIVAS DEL HEADER Y BUSCADOR (MÓVIL / TABLET)
    ========================================================================== */
 
-/* Asegurar que el nombre de usuario nunca se desborde ni se corte feo */
 .inicio_sesion {
     display: flex;
     align-items: center;
@@ -1249,11 +1224,9 @@ footer.site-footer .site-footer-bottom {
         width: 100% !important;
         height: 100% !important;
         object-fit: cover !important;
-        /* Enfoca mejor a las modelos y evita mostrar tanto piso abajo */
         object-position: 62% 18% !important;
     }
 
-    /* Degradado suave en la parte inferior para lectura impecable */
     .portada::after {
         content: "";
         position: absolute;
@@ -1268,7 +1241,6 @@ footer.site-footer .site-footer-bottom {
         z-index: 1;
     }
 
-    /* Bloque de tipografía editorial abajo a la izquierda */
     .portada .lema {
         position: absolute !important;
         inset: auto 20px 32px 20px !important;
@@ -1283,7 +1255,6 @@ footer.site-footer .site-footer-bottom {
         gap: 2px !important;
     }
 
-    /* Etiqueta superior de temporada generada por CSS */
     .portada .lema::before {
         content: "COLECCIÓN 2026 • VÉRTICE";
         font-family: 'Montserrat', sans-serif;
@@ -1384,7 +1355,6 @@ footer.site-footer .site-footer-bottom {
         border-radius: 10px !important;
     }
 
-    /* Ocultar flechas laterales flotantes en móvil (se desliza con el dedo) */
     .flecha {
         display: none !important;
     }
@@ -1624,4 +1594,117 @@ footer.site-footer .site-footer-bottom {
 }
 :root {
     color-scheme: light only;
+}
+
+/* ==========================================================================
+   AUTOCOMPLETADO Y SUGERENCIAS EN TIEMPO REAL DEL BUSCADOR
+   ========================================================================== */
+
+.search-box-wrapper {
+    position: relative !important;
+}
+
+.vertice-sugerencias-box {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 350px;
+    max-width: 92vw;
+    background: #ffffff;
+    border: 1px solid #e5e5e5;
+    border-radius: 14px;
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.16);
+    z-index: 99999;
+    overflow: hidden;
+    text-align: left;
+    font-family: 'Montserrat', sans-serif;
+}
+
+.sugerencia-aviso {
+    padding: 9px 14px;
+    font-size: 11px;
+    color: #555555;
+    background: #fafafa;
+    border-bottom: 1px solid #efefef;
+}
+
+.sugerencia-aviso strong {
+    color: #111111;
+}
+
+.sugerencia-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    text-decoration: none !important;
+    color: #111111 !important;
+    border-bottom: 1px solid #f2f2f2;
+    transition: background-color 0.15s ease;
+}
+
+.sugerencia-item:hover,
+.sugerencia-item.activa {
+    background-color: #f4f4f4;
+}
+
+.sugerencia-item img {
+    width: 44px;
+    height: 54px;
+    object-fit: cover;
+    border-radius: 8px;
+    background: #f0f0f0;
+    flex-shrink: 0;
+}
+
+.sugerencia-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.sugerencia-nombre {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #111111;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sugerencia-meta {
+    font-size: 11px;
+    color: #666666;
+    margin-top: 3px;
+}
+
+.sugerencia-ver-todos {
+    display: block;
+    text-align: center;
+    padding: 11px 14px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: #111111 !important;
+    background: #f9f9f9;
+    text-decoration: none !important;
+    transition: background-color 0.15s ease;
+}
+
+.sugerencia-ver-todos:hover {
+    background: #eeeeee;
+}
+
+@media (max-width: 820px) {
+    .search-box-wrapper.search-open .vertice-sugerencias-box {
+        position: fixed;
+        top: 114px;
+        left: 0;
+        right: 0;
+        width: 100%;
+        max-width: 100%;
+        border-radius: 0 0 14px 14px;
+        border-left: none;
+        border-right: none;
+    }
 }

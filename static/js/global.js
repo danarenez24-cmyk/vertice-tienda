@@ -356,17 +356,125 @@ document.addEventListener('DOMContentLoaded', function () {
     inicializarCompraRapidaAjax();
     sincronizarFavoritosUsuario();
 });
-/* ==========================================================================
-   BUSCADOR DESPLEGABLE EN MÓVIL
-   ========================================================================== */
+
+
+// ==========================================================================
+// 6. BUSCADOR DESPLEGABLE EN MÓVIL + SUGERENCIAS EN TIEMPO REAL
+// ==========================================================================
 document.addEventListener('DOMContentLoaded', () => {
     const searchForm = document.querySelector('.search-box-wrapper');
     if (!searchForm) return;
 
     const searchBtn = searchForm.querySelector('.btn-search-icon');
     const searchInput = searchForm.querySelector('input[type="text"]');
+    if (!searchInput) return;
 
-    if (searchBtn && searchInput) {
+    // Crear contenedor desplegable automáticamente dentro del form del buscador
+    let box = searchForm.querySelector('.vertice-sugerencias-box');
+    if (!box) {
+        box = document.createElement('div');
+        box.className = 'vertice-sugerencias-box';
+        box.style.display = 'none';
+        searchForm.appendChild(box);
+    }
+
+    // Detectar sección actual según el action del formulario
+    const actionUrl = searchForm.getAttribute('action') || '/';
+    let seccionActual = '';
+    if (actionUrl.includes('/el/')) seccionActual = 'el';
+    else if (actionUrl.includes('/ella/')) seccionActual = 'ella';
+    else if (actionUrl.includes('/niños/') || actionUrl.includes('/ni%C3%B1os/')) seccionActual = 'niños';
+    else if (actionUrl.includes('/fin_año/') || actionUrl.includes('/fin_a%C3%B1o/')) seccionActual = 'fin_año';
+
+    let timer = null;
+    let indiceActivo = -1;
+
+    function escaparHTML(str) {
+        return String(str || '').replace(/[&<>"']/g, m => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+    }
+
+    searchInput.addEventListener('input', function () {
+        const q = this.value.trim();
+        clearTimeout(timer);
+        indiceActivo = -1;
+
+        if (q.length < 2) {
+            box.style.display = 'none';
+            box.innerHTML = '';
+            return;
+        }
+
+        timer = setTimeout(async () => {
+            try {
+                const params = new URLSearchParams({ q });
+                if (seccionActual) params.set('seccion', seccionActual);
+
+                const res = await fetch(`/api/buscar-sugerencias/?${params.toString()}`);
+                if (!res.ok) return;
+                const data = await res.json();
+
+                if (!data.sugerencias || data.sugerencias.length === 0) {
+                    box.innerHTML = `<div class="sugerencia-aviso">No encontramos coincidencias para "${escaparHTML(q)}".</div>`;
+                    box.style.display = 'block';
+                    return;
+                }
+
+                let html = '';
+                if (data.correccion) {
+                    html += `<div class="sugerencia-aviso">Mostrando resultados similares a <strong>${escaparHTML(data.correccion)}</strong></div>`;
+                }
+
+                data.sugerencias.forEach(item => {
+                    html += `
+                        <a href="${item.url}" class="sugerencia-item">
+                            <img src="${item.imagen}" alt="${escaparHTML(item.nombre)}" onerror="this.src='/static/media/logo1.png'">
+                            <div class="sugerencia-info">
+                                <div class="sugerencia-nombre">${escaparHTML(item.nombre)}</div>
+                                <div class="sugerencia-meta">${escaparHTML(item.categoria)} · $${Number(item.precio).toFixed(2)} MXN</div>
+                            </div>
+                        </a>
+                    `;
+                });
+
+                html += `<a href="${actionUrl}?q=${encodeURIComponent(q)}" class="sugerencia-ver-todos">Ver todos los resultados para "${escaparHTML(q)}" →</a>`;
+                box.innerHTML = html;
+                box.style.display = 'block';
+            } catch (err) {
+                console.error('Error cargando sugerencias:', err);
+            }
+        }, 200);
+    });
+
+    // Navegación con flechas arriba/abajo en las sugerencias
+    searchInput.addEventListener('keydown', function (e) {
+        const items = box.querySelectorAll('.sugerencia-item');
+        if (!items.length || box.style.display === 'none') return;
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            indiceActivo = (indiceActivo + 1) % items.length;
+            items.forEach((el, idx) => el.classList.toggle('activa', idx === indiceActivo));
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            indiceActivo = (indiceActivo - 1 + items.length) % items.length;
+            items.forEach((el, idx) => el.classList.toggle('activa', idx === indiceActivo));
+        } else if (e.key === 'Enter' && indiceActivo >= 0 && items[indiceActivo]) {
+            e.preventDefault();
+            window.location.href = items[indiceActivo].href;
+        } else if (e.key === 'Escape') {
+            box.style.display = 'none';
+        }
+    });
+
+    searchInput.addEventListener('focus', function () {
+        if (box.innerHTML.trim() !== '') {
+            box.style.display = 'block';
+        }
+    });
+
+    if (searchBtn) {
         searchBtn.addEventListener('click', (e) => {
             if (window.innerWidth <= 820) {
                 if (!searchForm.classList.contains('search-open')) {
@@ -376,19 +484,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else if (!searchInput.value.trim()) {
                     e.preventDefault();
                     searchForm.classList.remove('search-open');
+                    box.style.display = 'none';
                 }
             }
         });
+    }
 
-        // Cerrar barra desplegada si se toca fuera
-        document.addEventListener('click', (e) => {
-            if (
-                window.innerWidth <= 820 &&
-                searchForm.classList.contains('search-open') &&
-                !searchForm.contains(e.target)
-            ) {
+    document.addEventListener('click', (e) => {
+        if (!searchForm.contains(e.target)) {
+            box.style.display = 'none';
+            if (window.innerWidth <= 820 && searchForm.classList.contains('search-open')) {
                 searchForm.classList.remove('search-open');
             }
-        });
-    }
+        }
+    });
 });

@@ -11,6 +11,8 @@ import shutil
 import threading
 import urllib.request
 import uuid
+import difflib
+import unicodedata
 
 from bson import ObjectId
 from django.conf import settings
@@ -562,22 +564,124 @@ def obtener_productos_por_filtro(filtro):
     return productos
 
 
+def _normalizar_texto(texto):
+    """Quita acentos y pasa a minúsculas para comparar palabras fácilmente."""
+    if not texto:
+        return ''
+    texto = unicodedata.normalize('NFD', str(texto).lower())
+    return ''.join(c for c in texto if unicodedata.category(c) != 'Mn')
+
+
+def buscar_productos_inteligente(query, filtro_base=None):
+    """
+    Busca productos por coincidencia exacta, sin acentos y por similitud (fuzzy)
+    usando difflib para tolerar errores de escritura (ej. 'suddera' -> 'Sudadera').
+    """
+    filtro_base = filtro_base or {}
+    todos = obtener_productos_por_filtro(filtro_base)
+    query_norm = _normalizar_texto(query).strip()
+
+    if not query_norm:
+        return todos
+
+    tokens_query = [t for t in re.findall(r'[a-z0-9]+', query_norm) if len(t) >= 2]
+    if not tokens_query:
+        tokens_query = [query_norm]
+
+    resultados_puntuados = []
+
+    for prod in todos:
+        nombre = _normalizar_texto(prod.get('nombre', ''))
+        categoria = _normalizar_texto(prod.get('categoria', ''))
+        subcat = _normalizar_texto(prod.get('subcategoria', ''))
+        coleccion = _normalizar_texto(prod.get('coleccion', ''))
+        desc = _normalizar_texto(prod.get('descripcion', ''))
+
+        texto_completo = f"{nombre} {categoria} {subcat} {coleccion} {desc}"
+        palabras_prod = set(re.findall(r'[a-z0-9]+', texto_completo))
+
+        puntaje = 0.0
+
+        # 1. Frase completa dentro del nombre o descripción
+        if query_norm in nombre:
+            puntaje += 100
+        elif query_norm in texto_completo:
+            puntaje += 50
+
+        # 2. Evaluación palabra por palabra (exacta, prefijo o similitud ortográfica)
+        for token in tokens_query:
+            if token in nombre:
+                puntaje += 40
+                continue
+            if token in texto_completo:
+                puntaje += 20
+                continue
+
+            # Tolerancia a errores de dedo / ortografía (difflib)
+            mejor_ratio = 0.0
+            for palabra in palabras_prod:
+                if abs(len(palabra) - len(token)) > 3:
+                    continue
+                ratio = difflib.SequenceMatcher(None, token, palabra).ratio()
+                if ratio > mejor_ratio:
+                    mejor_ratio = ratio
+
+            if mejor_ratio >= 0.72:
+                puntaje += mejor_ratio * 35
+
+        if puntaje >= 20:
+            resultados_puntuados.append((puntaje, prod))
+
+    resultados_puntuados.sort(key=lambda x: x[0], reverse=True)
+    return [item[1] for item in resultados_puntuados]
+
+
+def sugerencias_busqueda_json(request):
+    """Endpoint AJAX que devuelve sugerencias de prendas y términos mientras el usuario escribe."""
+    query = request.GET.get('q', '').strip()
+    seccion = request.GET.get('seccion', '').strip().lower()
+
+    if len(query) < 2:
+        return JsonResponse({'sugerencias': [], 'correccion': ''})
+
+    filtro_base = {}
+    if seccion in ('el', 'ella', 'niños'):
+        filtro_base['categoria'] = seccion
+    elif seccion == 'fin_año':
+        filtro_base['coleccion'] = 'fin_año'
+
+    resultados = buscar_productos_inteligente(query, filtro_base)
+    if not resultados and filtro_base:
+        resultados = buscar_productos_inteligente(query, {})
+
+    sugerencias = []
+    for p in resultados[:6]:
+        sugerencias.append({
+            'id': p['id_str'],
+            'nombre': p.get('nombre', ''),
+            'precio': float(p.get('precio', 0)),
+            'categoria': str(p.get('categoria', '')).upper(),
+            'imagen': p.get('imagen_url', ''),
+            'url': reverse('detalle_producto', args=[p['id_str']])
+        })
+
+    # Detectar si hubo corrección ortográfica respecto al primer resultado
+    correccion = ''
+    if sugerencias:
+        q_norm = _normalizar_texto(query)
+        primer_nombre_norm = _normalizar_texto(sugerencias[0]['nombre'])
+        if q_norm not in primer_nombre_norm:
+            correccion = sugerencias[0]['nombre']
+
+    return JsonResponse({
+        'sugerencias': sugerencias,
+        'correccion': correccion
+    })
+
+
 def inicio(request):
     query = request.GET.get('q', '').strip()
-
-    if query:
-        regex_query = re.compile(re.escape(query), re.IGNORECASE)
-        filtro = {
-            '$or': [
-                {'nombre': {'$regex': regex_query}},
-                {'categoria': {'$regex': regex_query}},
-                {'descripcion': {'$regex': regex_query}}
-            ]
-        }
-        productos_todos = obtener_productos_por_filtro(filtro)
-    else:
-        productos_todos = obtener_productos_por_filtro({})
-
+    productos_todos = buscar_productos_inteligente(query, {}) if query else obtener_productos_por_filtro({})
     productos = paginar_lista(request, productos_todos, por_pagina=16)
 
     return render(request, 'index.html', {
@@ -589,16 +693,9 @@ def inicio(request):
 def seccion_el(request):
     query = request.GET.get('q', '').strip()
     filtro = {'categoria': 'el'}
+    productos_todos = buscar_productos_inteligente(query, filtro) if query else obtener_productos_por_filtro(filtro)
+    productos = paginar_lista(request, productos_todos, por_pagina=16)
 
-    if query:
-        regex_query = re.compile(re.escape(query), re.IGNORECASE)
-        filtro['$or'] = [
-            {'nombre': {'$regex': regex_query}},
-            {'descripcion': {'$regex': regex_query}},
-            {'coleccion': {'$regex': regex_query}}
-        ]
-
-    productos = paginar_lista(request, obtener_productos_por_filtro(filtro), por_pagina=16)
     return render(request, 'el.html', {
         'productos': productos,
         'query': query
@@ -608,16 +705,9 @@ def seccion_el(request):
 def seccion_ella(request):
     query = request.GET.get('q', '').strip()
     filtro = {'categoria': 'ella'}
+    productos_todos = buscar_productos_inteligente(query, filtro) if query else obtener_productos_por_filtro(filtro)
+    productos = paginar_lista(request, productos_todos, por_pagina=16)
 
-    if query:
-        regex_query = re.compile(re.escape(query), re.IGNORECASE)
-        filtro['$or'] = [
-            {'nombre': {'$regex': regex_query}},
-            {'descripcion': {'$regex': regex_query}},
-            {'coleccion': {'$regex': regex_query}}
-        ]
-
-    productos = paginar_lista(request, obtener_productos_por_filtro(filtro), por_pagina=16)
     return render(request, 'ella.html', {
         'productos': productos,
         'query': query
@@ -627,16 +717,9 @@ def seccion_ella(request):
 def seccion_niños(request):
     query = request.GET.get('q', '').strip()
     filtro = {'categoria': 'niños'}
+    productos_todos = buscar_productos_inteligente(query, filtro) if query else obtener_productos_por_filtro(filtro)
+    productos = paginar_lista(request, productos_todos, por_pagina=16)
 
-    if query:
-        regex_query = re.compile(re.escape(query), re.IGNORECASE)
-        filtro['$or'] = [
-            {'nombre': {'$regex': regex_query}},
-            {'descripcion': {'$regex': regex_query}},
-            {'coleccion': {'$regex': regex_query}}
-        ]
-
-    productos = paginar_lista(request, obtener_productos_por_filtro(filtro), por_pagina=16)
     return render(request, 'niños.html', {
         'productos': productos,
         'query': query
@@ -646,16 +729,9 @@ def seccion_niños(request):
 def seccion_fin_año(request):
     query = request.GET.get('q', '').strip()
     filtro = {'coleccion': 'fin_año'}
+    productos_todos = buscar_productos_inteligente(query, filtro) if query else obtener_productos_por_filtro(filtro)
+    productos = paginar_lista(request, productos_todos, por_pagina=16)
 
-    if query:
-        regex_query = re.compile(re.escape(query), re.IGNORECASE)
-        filtro['$or'] = [
-            {'nombre': {'$regex': regex_query}},
-            {'descripcion': {'$regex': regex_query}},
-            {'coleccion': {'$regex': regex_query}}
-        ]
-
-    productos = paginar_lista(request, obtener_productos_por_filtro(filtro), por_pagina=16)
     return render(request, 'fin_año.html', {
         'productos': productos,
         'query': query
