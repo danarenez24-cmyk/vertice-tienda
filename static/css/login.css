@@ -365,3 +365,47 @@ html, body {
         width: 72px;
     }
 }
+/* Contenedor unificado para botones sociales (QR y Google) */
+.contenedor-social-login,
+.social-login-buttons {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 400px; /* Mismo ancho máximo que permite el iframe oficial de Google */
+    margin: 0 auto;
+}
+
+/* Botón de Continuar con QR */
+.btn-qr,
+#btn-abrir-qr,
+button[onclick*="qr" i] {
+    width: 100% !important;
+    max-width: 400px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 10px;
+    margin: 0 auto !important;
+}
+
+/* Contenedor del botón oficial de Google */
+.g_id_signin,
+#google-btn-container {
+    width: 100% !important;
+    max-width: 400px !important;
+    display: flex !important;
+    justify-content: center !important;
+    margin: 0 auto !important;
+}
+
+.g_id_signin > div,
+.g_id_signin iframe {
+    width: 100% !important;
+    max-width: 400px !important;
+    margin: 0 auto !important;
+}
