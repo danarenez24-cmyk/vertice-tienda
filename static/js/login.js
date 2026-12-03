@@ -38,7 +38,62 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     }
+
+    // Renderizar botón de Google exactamente al mismo ancho que el botón de QR
+    inicializarBotonGoogleResponsivo();
 });
+
+function inicializarBotonGoogleResponsivo() {
+    const wrapper = document.getElementById('googleButtonWrapper');
+    if (!wrapper) return;
+
+    const clientId = wrapper.dataset.clientId;
+    const loginUri = wrapper.dataset.loginUri;
+    let ultimoAncho = 0;
+
+    function renderizarGoogleBtn() {
+        if (!window.google || !google.accounts || !google.accounts.id) return false;
+
+        const anchoContenedor = Math.round(wrapper.getBoundingClientRect().width);
+        // Google acepta entre 200px y 400px como máximo
+        const anchoFinal = Math.max(200, Math.min(400, anchoContenedor || 360));
+
+        if (anchoFinal === ultimoAncho) return true;
+        ultimoAncho = anchoFinal;
+
+        wrapper.innerHTML = '';
+        google.accounts.id.initialize({
+            client_id: clientId,
+            ux_mode: 'redirect',
+            login_uri: loginUri,
+            auto_prompt: false
+        });
+
+        google.accounts.id.renderButton(wrapper, {
+            type: 'standard',
+            shape: 'rectangular',
+            theme: 'outline',
+            text: 'continue_with',
+            size: 'large',
+            logo_alignment: 'left',
+            width: anchoFinal
+        });
+        return true;
+    }
+
+    if (!renderizarGoogleBtn()) {
+        const esperaSDK = setInterval(() => {
+            if (renderizarGoogleBtn()) clearInterval(esperaSDK);
+        }, 120);
+        setTimeout(() => clearInterval(esperaSDK), 6000);
+    }
+
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(renderizarGoogleBtn, 150);
+    });
+}
 
 let intervalPollingQR = null;
 let currentQRToken = null;

@@ -13,9 +13,9 @@
         {% else %}Crear cuenta o Iniciar sesión{% endif %}
     </title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="{% static 'css/login.css' %}?v=12">
-    <script src="{% static 'js/login.js' %}?v=6" defer></script>
-    <script src="https://accounts.google.com/gsi/client" defer></script>
+    <link rel="stylesheet" href="{% static 'css/login.css' %}?v=13">
+    <script src="{% static 'js/login.js' %}?v=7" defer></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 
 <body>
@@ -156,19 +156,13 @@
                 <div class="social-login">
                     <a href="javascript:void(0)" class="btn-social" onclick="abrirModalQR()">
                         <i class="fa-solid fa-qrcode"></i>
-                        <span>CONTINUAR CON QR</span>
+                        <span>Continuar con QR</span>
                     </a>
 
-                    <!-- Botón Oficial Google Identity (Funciona en Local y en Render) -->
-                    <div id="g_id_onload"
-                        data-client_id="382398764900-6otetq3jppn56hgb7ugc2amuctudt89a.apps.googleusercontent.com"
-                        data-context="signin" data-ux_mode="redirect"
-                        data-login_uri="{{ request.scheme }}://{{ request.get_host }}{% url 'google_login' %}"
-                        data-auto_prompt="false">
-                    </div>
-
-                    <div class="g_id_signin" data-type="standard" data-shape="rectangular" data-theme="outline"
-                        data-text="continue_with" data-size="large" data-logo_alignment="center" data-width="320">
+                    <!-- Botón Oficial Google Identity con ancho dinámico idéntico al botón QR -->
+                    <div id="googleButtonWrapper"
+                        data-client-id="382398764900-6otetq3jppn56hgb7ugc2amuctudt89a.apps.googleusercontent.com"
+                        data-login-uri="{{ request.scheme }}://{{ request.get_host }}{% url 'google_login' %}">
                     </div>
                 </div>
 
