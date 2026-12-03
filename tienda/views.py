@@ -574,8 +574,8 @@ def _normalizar_texto(texto):
 
 def buscar_productos_inteligente(query, filtro_base=None):
     """
-    Busca productos por coincidencia exacta, sin acentos y por similitud (fuzzy)
-    usando difflib para tolerar errores de escritura (ej. 'suddera' -> 'Sudadera').
+    Busca productos priorizando el nombre, categoría y subcategoría para evitar
+    falsos positivos por menciones secundarias en la descripción (ej. 'combínala con playera').
     """
     filtro_base = filtro_base or {}
     todos = obtener_productos_por_filtro(filtro_base)
@@ -597,47 +597,67 @@ def buscar_productos_inteligente(query, filtro_base=None):
         coleccion = _normalizar_texto(prod.get('coleccion', ''))
         desc = _normalizar_texto(prod.get('descripcion', ''))
 
-        texto_completo = f"{nombre} {categoria} {subcat} {coleccion} {desc}"
-        palabras_prod = set(re.findall(r'[a-z0-9]+', texto_completo))
+        texto_principal = f"{nombre} {categoria} {subcat} {coleccion}"
+        palabras_principales = set(re.findall(r'[a-z0-9]+', texto_principal))
+        palabras_desc = set(re.findall(r'[a-z0-9]+', desc))
 
         puntaje = 0.0
+        coincidencia_en_titulo = False
 
-        # 1. Frase completa dentro del nombre o descripción
+        # 1. Frase completa en título/categoría vs. descripción
         if query_norm in nombre:
-            puntaje += 100
-        elif query_norm in texto_completo:
-            puntaje += 50
+            puntaje += 120
+            coincidencia_en_titulo = True
+        elif query_norm in texto_principal:
+            puntaje += 80
+            coincidencia_en_titulo = True
+        elif query_norm in desc:
+            puntaje += 25
 
-        # 2. Evaluación palabra por palabra (exacta, prefijo o similitud ortográfica)
+        # 2. Evaluación palabra por palabra
         for token in tokens_query:
-            if token in nombre:
-                puntaje += 40
-                continue
-            if token in texto_completo:
-                puntaje += 20
+            # Coincidencia exacta o por prefijo en el título/categoría (ej. "player" -> "playera")
+            if token in nombre or any(p.startswith(token) for p in palabras_principales if len(token) >= 4):
+                puntaje += 50
+                coincidencia_en_titulo = True
                 continue
 
-            # Tolerancia a errores de dedo / ortografía (difflib)
+            if token in texto_principal:
+                puntaje += 35
+                coincidencia_en_titulo = True
+                continue
+
+            # Tolerancia a errores de dedo en título/categoría (ej. "platera" -> "playera")
             mejor_ratio = 0.0
-            for palabra in palabras_prod:
-                if abs(len(palabra) - len(token)) > 3:
+            for palabra in palabras_principales:
+                if abs(len(palabra) - len(token)) > 2:
+                    continue
+                # Exigir que compartan la primera letra si son palabras cortas/medias
+                if len(token) >= 4 and palabra[0] != token[0]:
                     continue
                 ratio = difflib.SequenceMatcher(None, token, palabra).ratio()
                 if ratio > mejor_ratio:
                     mejor_ratio = ratio
 
-            if mejor_ratio >= 0.72:
-                puntaje += mejor_ratio * 35
+            if mejor_ratio >= 0.78:
+                puntaje += mejor_ratio * 45
+                coincidencia_en_titulo = True
+                continue
 
-        if puntaje >= 20:
+            # Coincidencia exacta únicamente en descripción (peso bajo)
+            if token in palabras_desc:
+                puntaje += 12
+
+        # Solo incluir resultados que realmente coincidan en título/categoría
+        # o tengan una coincidencia muy fuerte
+        if coincidencia_en_titulo and puntaje >= 35:
             resultados_puntuados.append((puntaje, prod))
 
     resultados_puntuados.sort(key=lambda x: x[0], reverse=True)
     return [item[1] for item in resultados_puntuados]
 
-
 def sugerencias_busqueda_json(request):
-    """Endpoint AJAX que devuelve sugerencias de prendas y términos mientras el usuario escribe."""
+    """Endpoint AJAX que devuelve sugerencias precisas mientras el usuario escribe."""
     query = request.GET.get('q', '').strip()
     seccion = request.GET.get('seccion', '').strip().lower()
 
@@ -651,8 +671,6 @@ def sugerencias_busqueda_json(request):
         filtro_base['coleccion'] = 'fin_año'
 
     resultados = buscar_productos_inteligente(query, filtro_base)
-    if not resultados and filtro_base:
-        resultados = buscar_productos_inteligente(query, {})
 
     sugerencias = []
     for p in resultados[:6]:
